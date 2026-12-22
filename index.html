@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Summer camps</title>
+  <style>
+    body { font: 16px system-ui; max-width: 900px; margin: 48px auto; padding: 0 20px; color: #172b36; background: #f5f8fa; }
+    form, article { background: white; padding: 20px; border-radius: 12px; margin-bottom: 16px; }
+    input, button { font: inherit; padding: 9px; margin: 5px; }
+    button { cursor: pointer; }
+    #loading { padding: 24px; }
+    a { color: #17668a; }
+  </style>
+</head>
+<body>
+  <h1>Summer camps</h1>
+  <form id="search">
+    <label>City <input name="city" value="San Francisco" required></label>
+    <label>Radius (miles) <input name="radius" type="number" min="1" max="100" value="25" required></label>
+    <label>Scraper token <input name="token" type="password" required autocomplete="off"></label>
+    <button>Find camps</button>
+  </form>
+  <p id="loading" hidden role="status">Searching and scraping camps. Please keep this page open…</p>
+  <p id="message" role="status"></p>
+  <section id="camps"></section>
+  <script src="/index.js" defer></script>
+</body>
+</html>
