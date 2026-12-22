@@ -1,10 +1,11 @@
 import express from "express";
+import cors from "cors";
+//
 import { CheerioCrawler, Configuration } from "crawlee";
 import { classifyCamp } from "./classify.js";
 import { createHash } from "node:crypto";
 import { cert, getApps, initializeApp } from "firebase-admin/app";
 import { FieldValue, getFirestore } from "firebase-admin/firestore";
-
 const campSchema = {
   type: "object",
   properties: {
@@ -32,7 +33,7 @@ const campSchema = {
   required: ["camps"],
   additionalProperties: false
 };
-
+//aaaaa
 // OpenAI web search supplies starting URLs for the local crawler.
 async function discoverUrls(query) {
   const response = await fetch("https://api.openai.com/v1/chat/completions", {
@@ -99,8 +100,33 @@ function getDatabase() {
 
 
 const app = express();
-app.use(express.json());
+const allowedOrigins = [
+  "http://localhost:8000",
+  "http://127.0.0.1:8000",
+  "https://pallem.vercel.app"
+];
 
+app.use(cors({
+  origin: (origin, callback) => {
+    if (!origin || allowedOrigins.includes(origin)) {
+      return callback(null, true);
+    }
+
+    return callback(new Error(`Origin not allowed: ${origin}`));
+  },
+  methods: ["GET", "POST", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization"],
+  optionsSuccessStatus: 204
+}));
+
+app.options("/api/scrape", cors());
+app.use(express.json());
+app.get("/api/health", (req, res) => {
+  res.json({
+    status: "ok",
+    message: "Scraper backend is running"
+  });
+});
 app.post("/api/scrape", async (req, res) => {
   if (!process.env.SCRAPER_TOKEN || req.headers.authorization !== `Bearer ${process.env.SCRAPER_TOKEN}`) {
     return res.status(401).json({ error: "Unauthorized." });
