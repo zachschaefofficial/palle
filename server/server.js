@@ -100,6 +100,8 @@ function getDatabase() {
 
 
 const app = express();
+
+app.use(express.json());
 const allowedOrigins = [
   "https://chyve.app",
   "https://www.chyve.app",
