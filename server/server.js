@@ -124,11 +124,11 @@ const corsOptions = {
   allowedHeaders: ["Content-Type", "Authorization"],
   optionsSuccessStatus: 204
 };
+app.use(cors(corsOptions));
 app.use((req, res, next) => {
   console.log("REQUEST RECEIVED:", req.method, req.url);
   next();
 });
-app.use(cors(corsOptions));
 app.get("/api/health", (req, res) => {
   res.json({
     status: "ok",
