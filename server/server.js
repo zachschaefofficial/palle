@@ -101,26 +101,32 @@ function getDatabase() {
 
 const app = express();
 const allowedOrigins = [
+  "https://chyve.app",
+  "https://www.chyve.app",
   "http://localhost:3000",
-  "http://127.0.0.1:3000",
-  "https://pallem.vercel.app"
+  "http://localhost:5173"
 ];
 
-app.use(cors({
+const corsOptions = {
   origin: (origin, callback) => {
+    console.log("Incoming origin:", origin);
+
     if (!origin || allowedOrigins.includes(origin)) {
       return callback(null, true);
     }
 
-    return callback(new Error(`Origin not allowed: ${origin}`));
+    console.error("Blocked origin:", origin);
+    return callback(null, false);
   },
   methods: ["GET", "POST", "OPTIONS"],
   allowedHeaders: ["Content-Type", "Authorization"],
   optionsSuccessStatus: 204
-}));
-
-app.options("/api/scrape", cors());
-app.use(express.json());
+};
+app.use((req, res, next) => {
+  console.log("REQUEST RECEIVED:", req.method, req.url);
+  next();
+});
+app.use(cors(corsOptions));
 app.get("/api/health", (req, res) => {
   res.json({
     status: "ok",
