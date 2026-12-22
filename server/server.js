@@ -136,9 +136,9 @@ app.get("/api/health", (req, res) => {
   });
 });
 app.post("/api/scrape", async (req, res) => {
-  if (!process.env.SCRAPER_TOKEN || req.headers.authorization !== `Bearer ${process.env.SCRAPER_TOKEN}`) {
-    return res.status(401).json({ error: "Unauthorized." });
-  }
+  //if (!process.env.SCRAPER_TOKEN || req.headers.authorization !== `Bearer ${process.env.SCRAPER_TOKEN}`) {
+    //return res.status(401).json({ error: "Unauthorized." });
+  //}
   const city = req.body?.city;
   const radius = Number(req.body?.radius ?? req.body?.raidus);
   if (typeof city !== "string" || !city.trim() || city.length > 100 ||
