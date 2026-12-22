@@ -132,7 +132,7 @@ app.use(cors(corsOptions));
 app.get("/api/health", (req, res) => {
   res.json({
     status: "ok",
-    message: "Scraper backend is running"
+    message: "backend is running aight"
   });
 });
 app.post("/api/scrape", async (req, res) => {
