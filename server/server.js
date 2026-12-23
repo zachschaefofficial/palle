@@ -1,5 +1,6 @@
 import express from "express";
 import cors from "cors";
+import {ver} from "../version.js";
 //
 import { CheerioCrawler, Configuration } from "crawlee";
 import { classifyCamp } from "./classify.js";
@@ -109,12 +110,17 @@ const firebaseConfig = {
 };
 const app = express();
 
+app.all("/", (req, res) => {
+  res.type("text/plain").send(ver);
+});
+
 app.use(express.json());
 const allowedOrigins = [
   "https://chyve.app",
   "https://www.chyve.app",
   "http://localhost:3000",
-  "http://localhost:5173"
+  "http://localhost:5173",
+  "https://frontpalle.vercel.app"
 ];
 
 const corsOptions = {
