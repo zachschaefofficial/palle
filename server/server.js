@@ -1,6 +1,6 @@
 import express from "express";
 import cors from "cors";
-import {ver} from "../version.js";
+import {ver} from "./version.js";
 //
 import { CheerioCrawler, Configuration } from "crawlee";
 import { classifyCamp } from "./classify.js";
@@ -113,8 +113,6 @@ const app = express();
 app.all("/", (req, res) => {
   res.type("text/plain").send(ver);
 });
-
-app.use(express.json());
 const allowedOrigins = [
   "https://chyve.app",
   "https://www.chyve.app",
@@ -139,8 +137,15 @@ const corsOptions = {
   optionsSuccessStatus: 204
 };
 app.use(cors(corsOptions));
+app.use(express.json());
 app.use((req, res, next) => {
-  console.log("REQUEST RECEIVED:", req.method, req.url);
+  console.log("========== INCOMING REQUEST ==========");
+  console.log("Method:", req.method);
+  console.log("URL:", req.originalUrl);
+  console.log("Origin:", req.headers.origin);
+  console.log("Content-Type:", req.headers["content-type"]);
+  console.log("User-Agent:", req.headers["user-agent"]);
+  console.log("======================================");
   next();
 });
 app.get("/api/health", (req, res) => {
