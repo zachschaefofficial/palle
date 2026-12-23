@@ -70,7 +70,7 @@ async function extractCamps(pages) {
       "Content-Type": "application/json"
     },
     body: JSON.stringify({
-      model: process.env.OPENAI_MODEL || "gpt-4o-mini",
+      model: "gpt-4o-mini",
       input: [
         {
           role: "system",
@@ -98,7 +98,15 @@ function getDatabase() {
   return getFirestore();
 }
 
-
+const firebaseConfig = {
+  apiKey: process.env.FIREBASE,
+  authDomain: "palle-0.firebaseapp.com",
+  projectId: "palle-0",
+  storageBucket: "palle-0.firebasestorage.app",
+  messagingSenderId: "252611841157",
+  appId: "1:252611841157:web:b9b0c4c17aee2dd901adec",
+  measurementId: "G-23WD8J9BQT"
+};
 const app = express();
 
 app.use(express.json());
