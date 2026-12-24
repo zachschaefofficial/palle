@@ -7,6 +7,15 @@ import { classifyCamp } from "./classify.js";
 import { createHash } from "node:crypto";
 import { cert, getApps, initializeApp } from "firebase-admin/app";
 import { FieldValue, getFirestore } from "firebase-admin/firestore";
+const FIREBASE = {
+  apiKey: process.env.FIREBASE,
+  authDomain: "palle-0.firebaseapp.com",
+  projectId: "palle-0",
+  storageBucket: "palle-0.firebasestorage.app",
+  messagingSenderId: "252611841157",
+  appId: "1:252611841157:web:b9b0c4c17aee2dd901adec",
+  measurementId: "G-23WD8J9BQT"
+};
 const campSchema = {
   type: "object",
   properties: {
@@ -93,13 +102,18 @@ async function extractCamps(pages) {
 
 function getDatabase() {
   if (!getApps().length) {
-    const account = JSON.parse(process.env.FIREBASE);
+    let account;
+    try {
+      account = JSON.parse(FIREBASE);
+    } catch {
+      throw new Error("FIREBASE must contain valid JSON for the Firebase service account.");
+    }
     initializeApp({ credential: cert(account) });
   }
   return getFirestore();
 }
 
-const firebaseConfig = process.env.FIREBASE
+const firebaseConfig = FIREBASE
 const app = express();
 
 app.all("/", (req, res) => {
@@ -164,8 +178,8 @@ app.post("/api/scrape", async (req, res) => {
   if (!["san francisco", "san francisco, ca"].includes(city.trim().toLowerCase())) {
     return res.status(400).json({ error: "Only San Francisco is currently supported." });
   }
-  console.log("[scrape] config", { openAI: !!process.env.OPENAI_API_KEY, firebase: !!process.env.FIREBASE});
-  if (!process.env.OPENAI_API_KEY || !process.env.FIREBASE) {
+  console.log("[scrape] config", { openAI: !!process.env.OPENAI_API_KEY, firebase: !!FIREBASE});
+  if (!process.env.OPENAI_API_KEY || !FIREBASE) {
     return res.status(500).json({ error: "Server configuration is incomplete." });
   }
   let stage = "discovery";
