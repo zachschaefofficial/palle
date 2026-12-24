@@ -83,26 +83,15 @@
             <input name="radius" type="number" min="1" max="100" value="25" required>
           </label>
         </div>
-        <fieldset>
-          <legend>Interests</legend>
-          <div class="interests">
-            <label class="chip"><input type="checkbox" name="interests" value="coding"> Coding</label>
-            <label class="chip"><input type="checkbox" name="interests" value="robotics"> Robotics</label>
-            <label class="chip"><input type="checkbox" name="interests" value="art"> Art</label>
-            <label class="chip"><input type="checkbox" name="interests" value="music"> Music</label>
-            <label class="chip"><input type="checkbox" name="interests" value="sports"> Sports</label>
-            <label class="chip"><input type="checkbox" name="interests" value="dance"> Dance</label>
-            <label class="chip"><input type="checkbox" name="interests" value="science"> Science</label>
-            <label class="chip"><input type="checkbox" name="interests" value="theater"> Theater</label>
-            <label class="chip"><input type="checkbox" name="interests" value="chess"> Chess</label>
-          </div>
-        </fieldset>
-        <button type="submit">Find best match <span aria-hidden="true">→</span></button>
+        <label class="interest-field">What is your child interested in?
+          <input name="interest" type="text" minlength="3" maxlength="80" placeholder="e.g. pottery, soccer, robotics" required>
+        </label>
+        <button type="submit">Find activities <span aria-hidden="true">→</span></button>
       </form>
     </section>
-    <p id="loading" hidden role="status">Looking for activities…</p>
+    <p id="loading" hidden role="status">Searching for activities across multiple sources. This may take a few minutes…</p>
     <p id="message" role="status"></p>
-    <section id="camps" aria-label="Best activity match"></section>
+    <section id="camps" aria-label="Ranked activity matches"></section>
   </main>
 </body>
 </html>

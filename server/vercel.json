@@ -1,13 +1,18 @@
 {
-"headers": [
-{
-"source": "/api/(.*)",
-"headers": [
-{
-"key": "Access-Control-Allow-Origin",
-"value": "https://frontpalle.vercel.app"
-}
-]
-}
-]
+  "headers": [
+    {
+      "source": "/api/(.*)",
+      "headers": [
+        {
+          "key": "Access-Control-Allow-Origin",
+          "value": "https://frontpalle.vercel.app"
+        }
+      ]
+    }
+  ],
+  "functions": {
+    "server.js": {
+      "maxDuration": 180
+    }
+  }
 }

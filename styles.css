@@ -56,3 +56,13 @@ a { color: #b54406; }
   .art { width: 25%; }
   .top-label { display: none; }
 }
+
+.interest-field { display: block; margin: 22px 0; }
+.interest-field input {
+  display: block; width: 100%; margin-top: 8px; padding: 13px;
+  border: 1px solid var(--border); border-radius: 10px;
+  background: #fffaf5; color: inherit; font: inherit;
+}
+#camps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; }
+#camps article { padding: 22px; }
+#camps h2 { font-size: 21px; margin-bottom: 10px; }

@@ -14,7 +14,7 @@ async function findCamps(values) {
       city: values.get("city"),
       radius: Number(values.get("radius")),
       ageRange: values.get("ageRange"),
-      interests: values.getAll("interests")
+      interest: values.get("interest")
     })
   });
 
@@ -24,7 +24,7 @@ async function findCamps(values) {
     throw new Error(data.error || "Request failed");
   }
 
-  return data.camps;
+  return data;
 }
 
 function addCamp(camp) {
@@ -39,7 +39,6 @@ function addCamp(camp) {
     camp.dates,
     camp.ages,
     camp.price,
-    camp.status,
     camp.score == null ? null : "Match score: " + camp.score + "/100"
   ];
 
@@ -75,8 +74,8 @@ form.addEventListener("submit", async event => {
   list.replaceChildren();
 
   try {
-    const camps = await findCamps(new FormData(form));
-    message.textContent = camps.length + " best match found";
+    const { camps, found } = await findCamps(new FormData(form));
+    message.textContent = camps.length + " top matches from " + found + " activities found";
 
     for (const camp of camps) {
       addCamp(camp);

@@ -4,7 +4,8 @@ import {ver} from "./version.js";
 //torrin
 import { CheerioCrawler, ConcurrencySystem, MemoryStorageBackend } from "crawlee";
 import { classifyCamp } from "./classify.js";
-import { seedUrls, extractSections, scoreActivity } from "./camp-search.js";
+import { extractSections, scoreActivity, matchesTerm } from "./camp-search.js";
+import { discoverActivities, interestTerms } from "./activity-discovery.js";
 import { cities } from "./cities.js";
 import { createHash } from "node:crypto";
 import { getApps, initializeApp } from "firebase/app";
@@ -80,17 +81,16 @@ app.post("/api/scrape", async (req, res) => {
   const origin = cities[cityKey];
   const ageRange = req.body?.ageRange;
   const allowedAges = ["5-7", "8-10", "11-13", "14-17"];
-  const allowedInterests = ["coding", "robotics", "art", "music", "sports", "dance", "science", "theater", "chess"];
-  const interests = Array.isArray(req.body?.interests)
-    ? [...new Set(req.body.interests.filter(value => allowedInterests.includes(value)))]
-    : [];
+  const interest = typeof req.body?.interest === "string" ? req.body.interest.trim().slice(0, 80) : "";
+  if (interest.length < 3) return res.status(400).json({ error: "Enter an interest of at least three characters." });
+  const terms = interestTerms(interest);
   if (!origin || !allowedAges.includes(ageRange)) {
     return res.status(400).json({ error: "Choose a supported city and age group." });
   }
   const ages = ageRange.split("-").map(Number);
   let stage = "discovery";
   try {
-    const urls = seedUrls;
+    const urls = await discoverActivities(cityKey, ages, interest);
     console.log("[scrape] starting from camp sources", { urls: urls.length });
     stage = "crawl";
     if (!urls.length) return res.status(200).json({ camps: [] });
@@ -102,13 +102,14 @@ app.post("/api/scrape", async (req, res) => {
     );
     const concurrencySystem = new ConcurrencySystem({
       minConcurrency: 1,
-      maxConcurrency: 2,
+      maxConcurrency: 5,
       loadSignals: { memory: false, cpu: false }
     });
     const crawler = new CheerioCrawler({
       concurrencySystem,
-      maxRequestsPerCrawl: 12,
-      maxRequestRetries: 1,
+      maxRequestsPerCrawl: 100,
+      maxRequestRetries: 0,
+      navigationTimeoutSecs: 8,
       storageBackend: new MemoryStorageBackend(),
       failedRequestHandler({ request }, error) {
         console.warn("[scrape] page skipped", {
@@ -118,22 +119,23 @@ app.post("/api/scrape", async (req, res) => {
       },
       async requestHandler({ request, $, enqueueLinks }) {
         const url = request.loadedUrl || request.url;
-        for (const activity of extractSections($, url)) {
-          if (candidates.length >= 5) break;
-          const key = url + "\n" + activity.name.toLowerCase();
+        for (const activity of extractSections($, url, terms)) {
+          if (candidates.length >= 300) break;
+          const key = activity.name.toLowerCase().replace(/[^a-z0-9]/g, "") + "|" + (activity.city || "");
           if (seen.has(key)) continue;
+          const text = (activity.name + " " + activity.description).toLowerCase();
+          if (!terms.some(term => matchesTerm(text, term))) continue;
+          if (activity.ages && (activity.ages[1] < ages[0] || activity.ages[0] > ages[1])) continue;
           const location = classifyCamp(activity, coordinates, radius, origin);
-          if (location.status === "excluded") continue;
+          if (location.status !== "eligible") continue;
           seen.add(key);
           candidates.push({ ...activity, ...location });
-        }
-        if (candidates.length < 5) {
-          await enqueueLinks({ strategy: "same-hostname", globs: ["**/*camp*", "**/*after*school*", "**/*enrichment*", "**/*classes*"] });
         }
       }
     });
     console.log("[scrape] crawl start");
     await concurrencySystem.start();
+    const crawlDeadline = setTimeout(() => crawler.stop("Search time budget reached"), 110000);
     try {
       await crawler.run(urls);
     } catch (error) {
@@ -142,6 +144,7 @@ app.post("/api/scrape", async (req, res) => {
         return res.status(502).json({ error: "No camp pages could be loaded. Try again later." });
       }
     } finally {
+      clearTimeout(crawlDeadline);
       await concurrencySystem.stop();
       await crawler.teardown();
     }
@@ -149,23 +152,26 @@ app.post("/api/scrape", async (req, res) => {
     stage = "scoring";
     const ranked = candidates.map(activity => ({
       ...activity,
-      score: scoreActivity(activity, interests, ages),
+      score: scoreActivity(activity, terms, ages),
       scoreSource: "local"
     })).sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
-    const camps = ranked.slice(0, 1);
-    // Save the winning activity when Firestore is available.
-    for (const record of camps) {
+    const camps = ranked.slice(0, 20);
+    // Keep the first match in Firestore when available, without delaying results.
+    if (camps.length) {
+      const record = camps[0];
       try {
-        stage = "firestore write";
         const db = getDatabase();
         const id = createHash("sha256").update(record.sourceUrl + "\n" + record.name.toLowerCase()).digest("hex");
-        await setDoc(doc(db, "summerCamps", id), { ...record, updatedAt: serverTimestamp() });
+        await Promise.race([
+          setDoc(doc(db, "summerCamps", id), { ...record, updatedAt: serverTimestamp() }),
+          new Promise(resolve => setTimeout(resolve, 2000))
+        ]);
       } catch (error) {
         console.warn("[scrape] storage failed", { code: error.code || null });
       }
     }
     console.log("[scrape] complete", { camps: camps.length });
-    return res.status(200).json({ camps });
+    return res.status(200).json({ camps, found: candidates.length });
   } catch (error) {
     console.error("[scrape] failed", { stage, type: error.name, code: error.code || null, message: error.message, cause: error.cause?.message || null });
     return res.status(500).json({ error: "Scrape failed. Check server logs.", stage });
