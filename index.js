@@ -23,7 +23,8 @@ async function findCamps(values) {
     },
     body: JSON.stringify({
       city: values.get("city"),
-      radius: Number(values.get("radius"))
+      radius: Number(values.get("radius")),
+      preferences: values.get("preferences") || ""
     })
   });
 
@@ -48,7 +49,8 @@ function addCamp(camp) {
     camp.dates,
     camp.ages,
     camp.price,
-    camp.status
+    camp.status,
+    camp.score == null ? null : "Match score: " + camp.score + "/100"
   ];
 
   if (camp.distanceMiles != null) {
