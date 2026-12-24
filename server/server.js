@@ -149,12 +149,16 @@ app.use((req, res, next) => {
   next();
 });
 app.get("/api/health", (req, res) => {
+  console.log("🔥 SCRAPE ROUTE ENTERED");
+  console.log("Request body:", req.body);
   res.json({
     status: "ok",
     message: "backend is running aight"
   });
 });
 app.post("/api/scrape", async (req, res) => {
+  console.log("🔥 SCRAPE ROUTE ENTERED");
+  console.log("Request body:", req.body);
   //if (!process.env.SCRAPER_TOKEN || req.headers.authorization !== `Bearer ${process.env.SCRAPER_TOKEN}`) {
     //return res.status(401).json({ error: "Unauthorized." });
   //}

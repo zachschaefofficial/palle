@@ -45,7 +45,7 @@ FILES=$(git diff --cached --name-only | head -5)
 MESSAGE="${1:-Update: $(echo "$FILES" | tr '\n' ', ')}"
 
 # Commit and push
-git commit -m "$MESSAGE"
-git push
+git commit -m "$MESSAGE, version bump to $(python3 -c "import re; print(re.search(r'(\d+\.\d+\.\d+)', open('server/version.js').read()).group(1))")"
+git push origin main
 
 echo "Successfully pushed!"
