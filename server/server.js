@@ -1,7 +1,7 @@
 import express from "express";
 import cors from "cors";
 import {ver} from "./version.js";
-//
+//torrin
 import { CheerioCrawler, ConcurrencySystem, MemoryStorageBackend } from "crawlee";
 import { classifyCamp } from "./classify.js";
 import { createHash } from "node:crypto";
@@ -16,6 +16,7 @@ const FIREBASE = {
   appId: "1:252611841157:web:b9b0c4c17aee2dd901adec",
   measurementId: "G-23WD8J9BQT"
 };
+console.log(typeof process.env.FIREBASE);
 const campSchema = {
   type: "object",
   properties: {
