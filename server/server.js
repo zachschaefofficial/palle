@@ -7,7 +7,7 @@ import { classifyCamp } from "./classify.js";
 import { createHash } from "node:crypto";
 import { cert, getApps, initializeApp } from "firebase-admin/app";
 import { FieldValue, getFirestore } from "firebase-admin/firestore";
-FIREBASE = {
+const FIREBASE = {
   apiKey: process.env.FIREBASE,
   authDomain: "palle-0.firebaseapp.com",
   projectId: "palle-0",
@@ -104,7 +104,7 @@ function getDatabase() {
   if (!getApps().length) {
     let account;
     try {
-      account = JSON.parse(FIREBASE);
+      account = FIREBASE
     } catch {
       throw new Error("FIREBASE must contain valid JSON for the Firebase service account.");
     }
