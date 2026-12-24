@@ -99,15 +99,7 @@ function getDatabase() {
   return getFirestore();
 }
 
-const firebaseConfig = {
-  apiKey: process.env.FIREBASE,
-  authDomain: "palle-0.firebaseapp.com",
-  projectId: "palle-0",
-  storageBucket: "palle-0.firebasestorage.app",
-  messagingSenderId: "252611841157",
-  appId: "1:252611841157:web:b9b0c4c17aee2dd901adec",
-  measurementId: "G-23WD8J9BQT"
-};
+const firebaseConfig = process.env.FIREBASE ? JSON.parse(process.env.FIREBASE) : null;
 const app = express();
 
 app.all("/", (req, res) => {
