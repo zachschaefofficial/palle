@@ -109,9 +109,9 @@ function getDatabase() {
     } catch {
       throw new Error("FIREBASE must contain valid JSON for the Firebase service account.");
     }
-    initializeApp({ credential: cert(account) });
+    fireapp = initializeApp(account);
   }
-  return getFirestore();
+  return getFirestore(fireapp);
 }
 
 const firebaseConfig = FIREBASE;
@@ -233,7 +233,7 @@ app.post("/api/scrape", async (req, res) => {
     stage = "firebase initialization";
     console.log("[scrape] firebase initialization start");
     const fireapp = initializeApp(firebaseConfig);
-    const db = getDatabase(fireapp);
+    const db = getFirestore(fireapp);
     console.log("[scrape] firebase initialized");
     stage = "coordinates configuration";
     const coordinates = Object.fromEntries(
