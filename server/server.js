@@ -99,7 +99,7 @@ function getDatabase() {
   return getFirestore();
 }
 
-const firebaseConfig = process.env.FIREBASE ? JSON.parse(process.env.FIREBASE) : null;
+const firebaseConfig = process.env.FIREBASE
 const app = express();
 
 app.all("/", (req, res) => {
