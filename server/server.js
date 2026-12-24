@@ -5,8 +5,9 @@ import {ver} from "./version.js";
 import { CheerioCrawler, ConcurrencySystem, MemoryStorageBackend } from "crawlee";
 import { classifyCamp } from "./classify.js";
 import { createHash } from "node:crypto";
-import { cert, getApps, initializeApp } from "firebase-admin/app";
-import { FieldValue, getFirestore } from "firebase-admin/firestore";
+import { getApps, initializeApp } from "firebase/app";
+import { getFirestore, doc, setDoc, serverTimestamp } from "firebase/firestore";
+import { firebaseConfig } from "./firebase-config.js";
 const campSchema = {
   type: "object",
   properties: {
@@ -92,18 +93,10 @@ async function extractCamps(pages) {
 }
 
 
-function getDatabaseApp() {
-  const name = "summer-camps";
-  const existing = getApps().find(app => app.name === name);
-  if (existing) return existing;
-
-  let account;
-  try {
-    account = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_JSON || "");
-  } catch {
-    throw new Error("FIREBASE_SERVICE_ACCOUNT_JSON must contain valid service account JSON.");
-  }
-  return initializeApp({ credential: cert(account) }, name);
+function getDatabase() {
+  const app = getApps().find(item => item.name === "summer-camps") ||
+    initializeApp(firebaseConfig, "summer-camps");
+  return getFirestore(app);
 }
 
 const app = express();
@@ -170,8 +163,8 @@ app.post("/api/scrape", async (req, res) => {
   if (!["san francisco", "san francisco, ca"].includes(city.trim().toLowerCase())) {
     return res.status(400).json({ error: "Only San Francisco is currently supported." });
   }
-  console.log("[scrape] config", { openAI: !!process.env.OPENAI_API_KEY, firebase: !!process.env.FIREBASE_SERVICE_ACCOUNT_JSON});
-  if (!process.env.OPENAI_API_KEY || !process.env.FIREBASE_SERVICE_ACCOUNT_JSON) {
+  console.log("[scrape] config", { openAI: !!process.env.OPENAI_API_KEY, firebase: !!firebaseConfig.projectId});
+  if (!process.env.OPENAI_API_KEY) {
     return res.status(500).json({ error: "Server configuration is incomplete." });
   }
   let stage = "discovery";
@@ -223,8 +216,7 @@ app.post("/api/scrape", async (req, res) => {
     console.log("[scrape] crawl complete", { pages: pages.length });
     stage = "firebase initialization";
     console.log("[scrape] firebase initialization start");
-    const fireapp = getDatabaseApp();
-    const db = getFirestore(fireapp);
+    const db = getDatabase();
     console.log("[scrape] firebase initialized");
     stage = "coordinates configuration";
     const coordinates = Object.fromEntries(
@@ -249,7 +241,7 @@ app.post("/api/scrape", async (req, res) => {
         const id = createHash("sha256").update(`${page.url}\n${camp.name.trim().toLowerCase()}`).digest("hex");
         stage = "firestore write";
         console.log("[scrape] write start", { pageIndex });
-        await db.collection("summerCamps").doc(id).set({ ...record, updatedAt: FieldValue.serverTimestamp() });
+        await setDoc(doc(db, "summerCamps", id), { ...record, updatedAt: serverTimestamp() });
         console.log("[scrape] write complete", { pageIndex });
         stage = "classification";
         camps.push(record);
