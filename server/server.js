@@ -105,7 +105,7 @@ function getDatabase() {
   if (!getApps().length) {
     let account;
     try {
-      account = FIREBASE
+      account = FIREBASE;
     } catch {
       throw new Error("FIREBASE must contain valid JSON for the Firebase service account.");
     }
@@ -114,7 +114,7 @@ function getDatabase() {
   return getFirestore();
 }
 
-const firebaseConfig = FIREBASE
+const firebaseConfig = FIREBASE;
 const app = express();
 
 app.all("/", (req, res) => {
@@ -201,8 +201,11 @@ app.post("/api/scrape", async (req, res) => {
       maxRequestsPerCrawl: 8,
       maxRequestRetries: 1,
       storageBackend: new MemoryStorageBackend(),
-      failedRequestHandler({ request, error }) {
-        console.error("[scrape] page failed", { host: new URL(request.url).host, type: error?.name, message: error?.message });
+      failedRequestHandler({ request }, error) {
+        console.warn("[scrape] page skipped", {
+          host: new URL(request.url).host,
+          message: error?.message || request.errorMessages?.at(-1) || "Page failed"
+        });
       },
       async requestHandler({ request, $ }) {
         $("script, style, nav, footer").remove();
@@ -217,6 +220,11 @@ app.post("/api/scrape", async (req, res) => {
     await concurrencySystem.start();
     try {
       await crawler.run(urls);
+    } catch (error) {
+      console.warn("[scrape] crawl stopped", { pages: pages.length, message: error.message });
+      if (!pages.length) {
+        return res.status(502).json({ error: "No camp pages could be loaded. Try again later." });
+      }
     } finally {
       await concurrencySystem.stop();
       await crawler.teardown();
@@ -224,7 +232,8 @@ app.post("/api/scrape", async (req, res) => {
     console.log("[scrape] crawl complete", { pages: pages.length });
     stage = "firebase initialization";
     console.log("[scrape] firebase initialization start");
-    const db = getDatabase();
+    const fireapp = initializeApp(firebaseConfig);
+    const db = getDatabase(fireapp);
     console.log("[scrape] firebase initialized");
     stage = "coordinates configuration";
     const coordinates = Object.fromEntries(
