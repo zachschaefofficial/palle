@@ -82,7 +82,7 @@ async function extractCamps(pages) {
       text: { format: { type: "json_schema", name: "summer_camps", strict: true, schema: campSchema } }
     })
   });
-  if (!response.ok) throw new Error("OpenAI request failed.");
+  if (!response.ok) throw new Error(`OpenAI extraction failed (HTTP ${response.status}).`);
   const data = await response.json();
   if (data.status !== "completed") throw new Error("OpenAI response incomplete.");
   const output = (data.output || []).flatMap(item => item.content || [])
@@ -172,11 +172,16 @@ app.post("/api/scrape", async (req, res) => {
   if (!["san francisco", "san francisco, ca"].includes(city.trim().toLowerCase())) {
     return res.status(400).json({ error: "Only San Francisco is currently supported." });
   }
+  console.log("[scrape] config", { openAI: !!process.env.OPENAI_API_KEY, firebase: !!process.env.FIREBASE_SERVICE_ACCOUNT_JSON });
   if (!process.env.OPENAI_API_KEY || !process.env.FIREBASE_SERVICE_ACCOUNT_JSON) {
     return res.status(500).json({ error: "Server configuration is incomplete." });
   }
+  let stage = "discovery";
   try {
+    console.log("[scrape] discovery start");
     const urls = await discoverUrls(`summer camps for kids in ${city} and online technology summer camps`);
+    console.log("[scrape] discovery complete", { urls: urls.length });
+    stage = "crawl";
     if (!urls.length) return res.status(200).json({ camps: [] });
     const pages = [];
     const crawler = new CheerioCrawler({
@@ -193,30 +198,47 @@ app.post("/api/scrape", async (req, res) => {
         });
       }
     }, new Configuration({ persistStorage: false }));
+    console.log("[scrape] crawl start");
     await crawler.run(urls);
+    console.log("[scrape] crawl complete", { pages: pages.length });
+    stage = "firebase initialization";
+    console.log("[scrape] firebase initialization start");
     const db = getDatabase();
+    console.log("[scrape] firebase initialized");
+    stage = "coordinates configuration";
     const coordinates = Object.fromEntries(
       Object.entries(JSON.parse(process.env.CAMP_COORDINATES_JSON || "{}"))
         .map(([key, value]) => [key.trim().toLowerCase(), value])
     );
     const camps = [];
+    let pageIndex = 0;
     for (const page of pages) {
+      pageIndex++;
       if (!page.text) continue;
+      stage = "extraction";
+      console.log("[scrape] extraction start", { pageIndex });
       const extracted = await extractCamps([{ index: 0, url: page.url, title: page.title, markdown: page.text }]);
+      console.log("[scrape] extraction complete", { pageIndex, camps: extracted.length });
+      stage = "classification";
       for (const camp of extracted) {
         if (camp.sourceIndex !== 0 || !camp.name.trim()) continue;
         const location = classifyCamp(camp, coordinates, radius);
         if (location.status === "excluded") continue;
         const record = { ...camp, ...location, sourceUrl: page.url };
         const id = createHash("sha256").update(`${page.url}\n${camp.name.trim().toLowerCase()}`).digest("hex");
+        stage = "firestore write";
+        console.log("[scrape] write start", { pageIndex });
         await db.collection("summerCamps").doc(id).set({ ...record, updatedAt: FieldValue.serverTimestamp() });
+        console.log("[scrape] write complete", { pageIndex });
+        stage = "classification";
         camps.push(record);
       }
     }
+    console.log("[scrape] complete", { camps: camps.length });
     return res.status(200).json({ camps });
   } catch (error) {
-    console.error("Scrape failed:", error.message);
-    return res.status(500).json({ error: "Scrape failed. Check server logs." });
+    console.error("[scrape] failed", { stage, type: error.name, code: error.code || null });
+    return res.status(500).json({ error: "Scrape failed. Check server logs.", stage });
   }
 });
 
