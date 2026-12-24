@@ -189,12 +189,9 @@ app.post("/api/scrape", async (req, res) => {
       maxConcurrency: 2,
       loadSignals: { memory: false, cpu: false }
     });
-    await concurrencySystem.start();
     const crawler = new CheerioCrawler({
       concurrencySystem,
       maxRequestsPerCrawl: 8,
-      minConcurrency: 1,
-      maxConcurrency: 2,
       maxRequestRetries: 1,
       storageBackend: new MemoryStorageBackend(),
       failedRequestHandler({ request, error }) {
@@ -210,10 +207,12 @@ app.post("/api/scrape", async (req, res) => {
       }
     });
     console.log("[scrape] crawl start");
+    await concurrencySystem.start();
     try {
       await crawler.run(urls);
     } finally {
       await concurrencySystem.stop();
+      await crawler.teardown();
     }
     console.log("[scrape] crawl complete", { pages: pages.length });
     stage = "firebase initialization";
