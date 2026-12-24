@@ -8,7 +8,7 @@ import { createHash } from "node:crypto";
 import { cert, getApps, initializeApp } from "firebase-admin/app";
 import { FieldValue, getFirestore } from "firebase-admin/firestore";
 const FIREBASE = {
-  apiKey: process.env.FIREBASE,
+  apiKey: "AIzaSyBrtAj7JWcap_7zpNEK7MXjAorjm63pYXw",
   authDomain: "palle-0.firebaseapp.com",
   projectId: "palle-0",
   storageBucket: "palle-0.firebasestorage.app",
