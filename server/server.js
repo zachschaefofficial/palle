@@ -2,7 +2,7 @@ import express from "express";
 import cors from "cors";
 import {ver} from "./version.js";
 //
-import { CheerioCrawler, MemoryStorageBackend } from "crawlee";
+import { CheerioCrawler, ConcurrencySystem, MemoryStorageBackend } from "crawlee";
 import { classifyCamp } from "./classify.js";
 import { createHash } from "node:crypto";
 import { cert, getApps, initializeApp } from "firebase-admin/app";
@@ -184,7 +184,14 @@ app.post("/api/scrape", async (req, res) => {
     stage = "crawl";
     if (!urls.length) return res.status(200).json({ camps: [] });
     const pages = [];
+    const concurrencySystem = new ConcurrencySystem({
+      minConcurrency: 1,
+      maxConcurrency: 2,
+      loadSignals: { memory: false, cpu: false }
+    });
+    await concurrencySystem.start();
     const crawler = new CheerioCrawler({
+      concurrencySystem,
       maxRequestsPerCrawl: 8,
       minConcurrency: 1,
       maxConcurrency: 2,
@@ -203,7 +210,11 @@ app.post("/api/scrape", async (req, res) => {
       }
     });
     console.log("[scrape] crawl start");
-    await crawler.run(urls);
+    try {
+      await crawler.run(urls);
+    } finally {
+      await concurrencySystem.stop();
+    }
     console.log("[scrape] crawl complete", { pages: pages.length });
     stage = "firebase initialization";
     console.log("[scrape] firebase initialization start");
