@@ -2,7 +2,7 @@ import express from "express";
 import cors from "cors";
 import {ver} from "./version.js";
 //
-import { CheerioCrawler, Configuration } from "crawlee";
+import { CheerioCrawler, MemoryStorageBackend } from "crawlee";
 import { classifyCamp } from "./classify.js";
 import { createHash } from "node:crypto";
 import { cert, getApps, initializeApp } from "firebase-admin/app";
@@ -189,6 +189,10 @@ app.post("/api/scrape", async (req, res) => {
       minConcurrency: 1,
       maxConcurrency: 2,
       maxRequestRetries: 1,
+      storageBackend: new MemoryStorageBackend(),
+      failedRequestHandler({ request, error }) {
+        console.error("[scrape] page failed", { host: new URL(request.url).host, type: error?.name, message: error?.message });
+      },
       async requestHandler({ request, $ }) {
         $("script, style, nav, footer").remove();
         pages.push({
@@ -197,7 +201,7 @@ app.post("/api/scrape", async (req, res) => {
           text: $("body").text().replace(/\s+/g, " ").trim().slice(0, 16000)
         });
       }
-    }, new Configuration({ persistStorage: false }));
+    });
     console.log("[scrape] crawl start");
     await crawler.run(urls);
     console.log("[scrape] crawl complete", { pages: pages.length });
@@ -237,7 +241,7 @@ app.post("/api/scrape", async (req, res) => {
     console.log("[scrape] complete", { camps: camps.length });
     return res.status(200).json({ camps });
   } catch (error) {
-    console.error("[scrape] failed", { stage, type: error.name, code: error.code || null });
+    console.error("[scrape] failed", { stage, type: error.name, code: error.code || null, message: error.message, cause: error.cause?.message || null });
     return res.status(500).json({ error: "Scrape failed. Check server logs.", stage });
   }
 });

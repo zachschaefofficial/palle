@@ -1,2 +1,2 @@
-const ver = "1.9.6";
+const ver = "1.9.7";
 export { ver };
