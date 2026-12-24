@@ -93,7 +93,7 @@ async function extractCamps(pages) {
 
 function getDatabase() {
   if (!getApps().length) {
-    const account = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_JSON);
+    const account = JSON.parse(process.env.FIREBASE);
     initializeApp({ credential: cert(account) });
   }
   return getFirestore();
@@ -172,8 +172,8 @@ app.post("/api/scrape", async (req, res) => {
   if (!["san francisco", "san francisco, ca"].includes(city.trim().toLowerCase())) {
     return res.status(400).json({ error: "Only San Francisco is currently supported." });
   }
-  console.log("[scrape] config", { openAI: !!process.env.OPENAI_API_KEY, firebase: !!process.env.FIREBASE_SERVICE_ACCOUNT_JSON });
-  if (!process.env.OPENAI_API_KEY || !process.env.FIREBASE_SERVICE_ACCOUNT_JSON) {
+  console.log("[scrape] config", { openAI: !!process.env.OPENAI_API_KEY, firebase: !!process.env.FIREBASE});
+  if (!process.env.OPENAI_API_KEY || !process.env.FIREBASE) {
     return res.status(500).json({ error: "Server configuration is incomplete." });
   }
   let stage = "discovery";
