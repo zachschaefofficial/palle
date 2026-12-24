@@ -1,13 +1,3 @@
-const firebaseConfig = {
-  apiKey: "AIzaSyBrtAj7JWcap_7zpNEK7MXjAorjm63pYXw",
-  authDomain: "palle-0.firebaseapp.com",
-  projectId: "palle-0",
-  storageBucket: "palle-0.firebasestorage.app",
-  messagingSenderId: "252611841157",
-  appId: "1:252611841157:web:b9b0c4c17aee2dd901adec",
-  measurementId: "G-23WD8J9BQT"
-};
-
 const form = document.querySelector("#search");
 const button = form.querySelector("button");
 const loading = document.querySelector("#loading");
@@ -19,12 +9,12 @@ async function findCamps(values) {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      Authorization: "Bearer " + values.get("token")
     },
     body: JSON.stringify({
       city: values.get("city"),
       radius: Number(values.get("radius")),
-      preferences: values.get("preferences") || ""
+      ageRange: values.get("ageRange"),
+      interests: values.getAll("interests")
     })
   });
 
@@ -86,7 +76,7 @@ form.addEventListener("submit", async event => {
 
   try {
     const camps = await findCamps(new FormData(form));
-    message.textContent = camps.length + " camps found";
+    message.textContent = camps.length + " best match found";
 
     for (const camp of camps) {
       addCamp(camp);

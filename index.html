@@ -3,75 +3,106 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Summer camps 1.0</title>
-  <style>
-    body { font: 16px system-ui; max-width: 900px; margin: 48px auto; padding: 0 20px; color: #172b36; background: #f5f8fa; }
-    form, article { background: white; padding: 20px; border-radius: 12px; margin-bottom: 16px; }
-    input, button { font: inherit; padding: 9px; margin: 5px; }
-    button { cursor: pointer; }
-    #loading { padding: 24px; }
-    a { color: #17668a; }
-  </style>
+  <title>Palle | Kids activities</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/index.js"></script>
 </head>
 <body>
-  <h1>Summer camps</h1>
-  <form id="search">
-    <label>City <input name="city" value="San Francisco" required></label>
-    <label>Radius (miles) <input name="radius" type="number" min="1" max="100" value="25" required></label>
-    <label>Scraper token <input name="token" type="password" required autocomplete="off"></label>
-    <label>Preferences <input name="preferences" maxlength="300" placeholder="e.g. robotics, ages 10–12"></label>
-    <button>Find camps</button>
-  </form>
-  <p id="loading" hidden role="status">Searching and scraping camps. Please keep this page open…</p>
-  <p id="message" role="status"></p>
-  <section id="camps"></section>
-  <script>
-    const form = document.querySelector("#search");
-    const loading = document.querySelector("#loading");
-    const message = document.querySelector("#message");
-    const list = document.querySelector("#camps");
-    form.addEventListener("submit", async event => {
-      event.preventDefault();
-      const values = new FormData(form);
-      loading.hidden = false;
-      form.querySelector("button").disabled = true;
-      message.textContent = "";
-      list.replaceChildren();
-      try {
-        const response = await fetch("https://pallem.vercel.app/api/scrape", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", Authorization: "Bearer " + values.get("token") },
-          body: JSON.stringify({ city: values.get("city"), radius: Number(values.get("radius")) })
-        });
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.error || "Request failed");
-        message.textContent = data.camps.length + " camps found";
-        for (const camp of data.camps) {
-          const card = document.createElement("article");
-          const title = document.createElement("h2");
-          title.textContent = camp.name;
-          card.append(title);
-          for (const value of [camp.description, camp.city, camp.dates, camp.ages, camp.price,
-            camp.status, camp.distanceMiles == null ? null : camp.distanceMiles + " miles"]) {
-            if (!value) continue;
-            const line = document.createElement("p");
-            line.textContent = value;
-            card.append(line);
-          }
-          const link = document.createElement("a");
-          const url = new URL(camp.sourceUrl);
-          if (["http:", "https:"].includes(url.protocol)) link.href = url.href;
-          link.textContent = "Camp website";
-          card.append(link);
-          list.append(card);
-        }
-      } catch (error) {
-        message.textContent = error.message;
-      } finally {
-        loading.hidden = true;
-        form.querySelector("button").disabled = false;
-      }
-    });
-  </script>
+  <header class="topbar">
+    <a class="brand" href="/"><span class="brand-icon">P</span> Palle</a>
+    <span class="top-label">Activity finder</span>
+  </header>
+  <main>
+    <section class="hero">
+      <div>
+        <p class="eyebrow">Explore for kids</p>
+        <h1>Find their next<br><span>favorite activity.</span></h1>
+        <p class="intro">Discover summer camps and after school programs that match your family.</p>
+      </div>
+      <svg class="art" viewBox="0 0 260 210" aria-hidden="true">
+        <circle cx="177" cy="53" r="28" fill="#ffac45"/>
+        <path d="M17 181 Q67 85 122 143 Q176 66 245 181Z" fill="#ff7622"/>
+        <path d="M17 181 Q88 129 148 166 Q196 133 245 181Z" fill="#e9510c"/>
+        <path d="M65 181 L106 108 L147 181Z" fill="#fff3df" stroke="#a83b0c" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M91 181 L106 148 L121 181Z" fill="#c74a0b"/>
+        <path d="M22 190 H240" stroke="#f2a461" stroke-width="3" stroke-linecap="round"/>
+      </svg>
+    </section>
+    <section class="panel">
+      <h2>Find a match</h2>
+      <form id="search">
+        <div class="fields">
+          <label>City
+            <select name="city" required>
+          <option value="san francisco, ca" selected>San Francisco, CA</option>
+          <option value="daly city, ca">Daly City, CA</option>
+          <option value="brisbane, ca">Brisbane, CA</option>
+          <option value="south san francisco, ca">South San Francisco, CA</option>
+          <option value="san bruno, ca">San Bruno, CA</option>
+          <option value="pacifica, ca">Pacifica, CA</option>
+          <option value="millbrae, ca">Millbrae, CA</option>
+          <option value="burlingame, ca">Burlingame, CA</option>
+          <option value="san mateo, ca">San Mateo, CA</option>
+          <option value="belmont, ca">Belmont, CA</option>
+          <option value="san carlos, ca">San Carlos, CA</option>
+          <option value="redwood city, ca">Redwood City, CA</option>
+          <option value="menlo park, ca">Menlo Park, CA</option>
+          <option value="palo alto, ca">Palo Alto, CA</option>
+          <option value="mountain view, ca">Mountain View, CA</option>
+          <option value="half moon bay, ca">Half Moon Bay, CA</option>
+          <option value="sausalito, ca">Sausalito, CA</option>
+          <option value="mill valley, ca">Mill Valley, CA</option>
+          <option value="corte madera, ca">Corte Madera, CA</option>
+          <option value="larkspur, ca">Larkspur, CA</option>
+          <option value="san rafael, ca">San Rafael, CA</option>
+          <option value="tiburon, ca">Tiburon, CA</option>
+          <option value="richmond, ca">Richmond, CA</option>
+          <option value="el cerrito, ca">El Cerrito, CA</option>
+          <option value="berkeley, ca">Berkeley, CA</option>
+          <option value="albany, ca">Albany, CA</option>
+          <option value="emeryville, ca">Emeryville, CA</option>
+          <option value="oakland, ca">Oakland, CA</option>
+          <option value="piedmont, ca">Piedmont, CA</option>
+          <option value="alameda, ca">Alameda, CA</option>
+          <option value="san leandro, ca">San Leandro, CA</option>
+          <option value="hayward, ca">Hayward, CA</option>
+          <option value="walnut creek, ca">Walnut Creek, CA</option>
+          <option value="lafayette, ca">Lafayette, CA</option>
+          <option value="orinda, ca">Orinda, CA</option>
+            </select>
+          </label>
+          <label>Age group
+            <select name="ageRange" required>
+              <option value="5-7">Ages 5–7</option>
+              <option value="8-10" selected>Ages 8–10</option>
+              <option value="11-13">Ages 11–13</option>
+              <option value="14-17">Ages 14–17</option>
+            </select>
+          </label>
+          <label>Radius in miles
+            <input name="radius" type="number" min="1" max="100" value="25" required>
+          </label>
+        </div>
+        <fieldset>
+          <legend>Interests</legend>
+          <div class="interests">
+            <label class="chip"><input type="checkbox" name="interests" value="coding"> Coding</label>
+            <label class="chip"><input type="checkbox" name="interests" value="robotics"> Robotics</label>
+            <label class="chip"><input type="checkbox" name="interests" value="art"> Art</label>
+            <label class="chip"><input type="checkbox" name="interests" value="music"> Music</label>
+            <label class="chip"><input type="checkbox" name="interests" value="sports"> Sports</label>
+            <label class="chip"><input type="checkbox" name="interests" value="dance"> Dance</label>
+            <label class="chip"><input type="checkbox" name="interests" value="science"> Science</label>
+            <label class="chip"><input type="checkbox" name="interests" value="theater"> Theater</label>
+            <label class="chip"><input type="checkbox" name="interests" value="chess"> Chess</label>
+          </div>
+        </fieldset>
+        <button type="submit">Find best match <span aria-hidden="true">→</span></button>
+      </form>
+    </section>
+    <p id="loading" hidden role="status">Looking for activities…</p>
+    <p id="message" role="status"></p>
+    <section id="camps" aria-label="Best activity match"></section>
+  </main>
 </body>
 </html>

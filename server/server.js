@@ -4,7 +4,8 @@ import {ver} from "./version.js";
 //torrin
 import { CheerioCrawler, ConcurrencySystem, MemoryStorageBackend } from "crawlee";
 import { classifyCamp } from "./classify.js";
-import { seedUrls, extractSections, scoreCamps } from "./camp-search.js";
+import { seedUrls, extractSections, scoreActivity } from "./camp-search.js";
+import { cities } from "./cities.js";
 import { createHash } from "node:crypto";
 import { getApps, initializeApp } from "firebase/app";
 import { getFirestore, doc, setDoc, serverTimestamp } from "firebase/firestore";
@@ -75,13 +76,18 @@ app.post("/api/scrape", async (req, res) => {
       !Number.isFinite(radius) || radius <= 0 || radius > 100) {
     return res.status(400).json({ error: "Provide a city and radius in miles (1–100)." });
   }
-  // The available offline distance reference is San Francisco.
-  if (!["san francisco", "san francisco, ca"].includes(city.trim().toLowerCase())) {
-    return res.status(400).json({ error: "Only San Francisco is currently supported." });
+  const cityKey = city.trim().toLowerCase();
+  const origin = cities[cityKey];
+  const ageRange = req.body?.ageRange;
+  const allowedAges = ["5-7", "8-10", "11-13", "14-17"];
+  const allowedInterests = ["coding", "robotics", "art", "music", "sports", "dance", "science", "theater", "chess"];
+  const interests = Array.isArray(req.body?.interests)
+    ? [...new Set(req.body.interests.filter(value => allowedInterests.includes(value)))]
+    : [];
+  if (!origin || !allowedAges.includes(ageRange)) {
+    return res.status(400).json({ error: "Choose a supported city and age group." });
   }
-  console.log("[scrape] config", { openAI: !!process.env.OPENAI_API_KEY, firebase: !!firebaseConfig.projectId});
-  const preferences = typeof req.body?.preferences === "string" ? req.body.preferences.trim().slice(0, 300) : "";
-  const values = { city: city.trim(), radius, preferences };
+  const ages = ageRange.split("-").map(Number);
   let stage = "discovery";
   try {
     const urls = seedUrls;
@@ -89,6 +95,11 @@ app.post("/api/scrape", async (req, res) => {
     stage = "crawl";
     if (!urls.length) return res.status(200).json({ camps: [] });
     const candidates = [];
+    const seen = new Set();
+    const coordinates = Object.fromEntries(
+      Object.entries(JSON.parse(process.env.CAMP_COORDINATES_JSON || "{}"))
+        .map(([key, value]) => [key.trim().toLowerCase(), value])
+    );
     const concurrencySystem = new ConcurrencySystem({
       minConcurrency: 1,
       maxConcurrency: 2,
@@ -107,8 +118,18 @@ app.post("/api/scrape", async (req, res) => {
       },
       async requestHandler({ request, $, enqueueLinks }) {
         const url = request.loadedUrl || request.url;
-        candidates.push(...extractSections($, url));
-        await enqueueLinks({ strategy: "same-hostname", globs: ["**/*camp*", "**/*summer*"] });
+        for (const activity of extractSections($, url)) {
+          if (candidates.length >= 5) break;
+          const key = url + "\n" + activity.name.toLowerCase();
+          if (seen.has(key)) continue;
+          const location = classifyCamp(activity, coordinates, radius, origin);
+          if (location.status === "excluded") continue;
+          seen.add(key);
+          candidates.push({ ...activity, ...location });
+        }
+        if (candidates.length < 5) {
+          await enqueueLinks({ strategy: "same-hostname", globs: ["**/*camp*", "**/*after*school*", "**/*enrichment*", "**/*classes*"] });
+        }
       }
     });
     console.log("[scrape] crawl start");
@@ -125,29 +146,19 @@ app.post("/api/scrape", async (req, res) => {
       await crawler.teardown();
     }
     console.log("[scrape] crawl complete", { candidates: candidates.length });
-    stage = "firebase initialization";
-    console.log("[scrape] firebase initialization start");
-    const db = getDatabase();
-    console.log("[scrape] firebase initialized");
-    stage = "coordinates configuration";
-    const coordinates = Object.fromEntries(
-      Object.entries(JSON.parse(process.env.CAMP_COORDINATES_JSON || "{}"))
-        .map(([key, value]) => [key.trim().toLowerCase(), value])
-    );
-    const unique = new Map();
-    for (const camp of candidates) {
-      const location = classifyCamp(camp, coordinates, radius);
-      if (location.status === "excluded") continue;
-      const key = camp.sourceUrl + "\n" + camp.name.toLowerCase();
-      unique.set(key, { ...camp, ...location });
-    }
     stage = "scoring";
-    const camps = await scoreCamps([...unique.values()], values);
-    camps.sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
+    const ranked = candidates.map(activity => ({
+      ...activity,
+      score: scoreActivity(activity, interests, ages),
+      scoreSource: "local"
+    })).sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
+    const camps = ranked.slice(0, 1);
+    // Save the winning activity when Firestore is available.
     for (const record of camps) {
-      const id = createHash("sha256").update(record.sourceUrl + "\n" + record.name.toLowerCase()).digest("hex");
       try {
         stage = "firestore write";
+        const db = getDatabase();
+        const id = createHash("sha256").update(record.sourceUrl + "\n" + record.name.toLowerCase()).digest("hex");
         await setDoc(doc(db, "summerCamps", id), { ...record, updatedAt: serverTimestamp() });
       } catch (error) {
         console.warn("[scrape] storage failed", { code: error.code || null });

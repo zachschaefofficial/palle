@@ -10,9 +10,9 @@ export function distanceMiles([lat1, lng1], [lat2, lng2]) {
   return 3958.8 * 2 * Math.asin(Math.sqrt(Math.min(1, a)));
 }
 
-export function classifyCamp(camp, coordinates = {}, radius = 25) {
+export function classifyCamp(camp, coordinates = {}, radius = 25, origin = sf) {
   if (camp.delivery === "online") {
-    return { status: camp.tech ? "eligible" : "excluded", distanceMiles: null, locationPrecision: null };
+    return { status: "eligible", distanceMiles: null, locationPrecision: null };
   }
   if (!["in_person", "hybrid"].includes(camp.delivery)) {
     return { status: "needs_review", distanceMiles: null, locationPrecision: null };
@@ -27,7 +27,7 @@ export function classifyCamp(camp, coordinates = {}, radius = 25) {
       Math.abs(point[0]) > 90 || Math.abs(point[1]) > 180) {
     return { status: "needs_review", distanceMiles: null, locationPrecision: null };
   }
-  const distance = distanceMiles(sf, point);
+  const distance = distanceMiles(origin, point);
   // City centers are approximate. Keep a review band just outside 25 miles.
   const status = distance <= radius ? "eligible" : distance <= radius + 5 ? "needs_review" : "excluded";
   return {
